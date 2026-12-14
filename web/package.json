@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@stellar/freighter-api": "^6.0.1",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "description": "Static demo UI for OrbitEscrow (bundled into ../docs/app.js)",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "name": "orbit-escrow-web",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --minify --outfile=../docs/app.js"
+  },
+  "version": "1.0.0"
+}

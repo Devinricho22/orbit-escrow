@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitEscrow — milestone escrow with streaming release on Stellar</title>
+<meta name="description" content="Lock a freelance budget in milestones on Stellar; approving a milestone starts a payment stream the freelancer claims as it vests.">
+<style>
+  :root{--bg:#0b0e1a;--card:#141a2e;--card2:#1a2138;--line:#28304f;--text:#eef1ff;--muted:#9aa6c7;--accent:#ffb454;--accent2:#6ee7c8;--danger:#ff7a90}
+  *{box-sizing:border-box} body{margin:0;font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#23305e 0,var(--bg) 55%);color:var(--text)}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 70px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-size:26px;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--accent)}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted);font-size:13px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:34px 0 12px}
+  h1 em{color:var(--accent);font-style:normal}
+  .sub{color:var(--muted);font-size:17px;line-height:1.55;max-width:720px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{margin:0 0 6px;font-size:18px}.card p{color:var(--muted);line-height:1.5;font-size:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input{width:100%;background:#0d1224;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:14px}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button{background:var(--accent);color:#1a1206;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:14px}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1}.row button{flex:0 0 auto}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .kv b{font-weight:600;text-align:right}.kv span{color:var(--muted)}
+  .mile{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:#10162a}
+  .mile-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .badge{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
+  .badge.live{color:#0b1f18;background:var(--accent2);border-color:transparent;font-weight:700}
+  .badge.done{color:#221503;background:var(--accent);border-color:transparent;font-weight:700}
+  .bar{height:10px;background:#0d1224;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0%;transition:width .6s linear}
+  .nums{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;flex-wrap:wrap;gap:8px}
+  .nums b{color:var(--text)}
+  #status{margin-top:14px;font-size:14px;color:var(--muted);white-space:pre-wrap}
+  #status.err{color:var(--danger)} #status.ok{color:var(--accent2)}
+  a{color:var(--accent2)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}@media(max-width:760px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step b{color:var(--accent)} .step p{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0 0}
+  footer{margin-top:36px;color:var(--muted);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Orbit<span>Escrow</span></div>
+    <div class="pill">Stellar testnet · Soroban · built for Stellar Hacks: Full Orbit</div>
+  </header>
+
+  <h1>Freelance escrow that <em>streams</em> instead of dumping.</h1>
+  <p class="sub">A client locks the full budget up front, split into milestones. Approving a milestone
+  starts a linear payment stream — the freelancer (or an AI agent wallet) claims whatever has vested,
+  whenever they want. Unapproved milestones refund after the deadline, and an optional arbiter can
+  split a disputed milestone. On Stellar a claim costs a fraction of a cent, so streaming small
+  amounts is actually practical.</p>
+
+  <div class="steps">
+    <div class="step"><b>1 · Lock</b><p>Client creates an escrow with milestone amounts, a stream duration and a deadline. Funds move into the contract.</p></div>
+    <div class="step"><b>2 · Approve &amp; stream</b><p>Approval starts the clock. The milestone vests linearly — watch the bar below move in real time.</p></div>
+    <div class="step"><b>3 · Claim anytime</b><p>The freelancer claims vested funds in one cheap transaction. No approval, no pay; past deadline, the client refunds.</p></div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Live escrow on testnet</h2>
+      <p>Read straight from the deployed contract via Stellar RPC — no backend, no mocked data.</p>
+      <div class="row">
+        <div><label for="escrowId">Escrow ID</label><input id="escrowId" type="number" min="1" value="1"></div>
+        <button id="loadBtn">Load</button>
+      </div>
+      <div id="escrowView"><p>Loading escrow #1 from testnet…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>Try it with Freighter</h2>
+      <p>Connect Freighter on <b>testnet</b> (fund it free via Friendbot), then create your own escrow
+      in native XLM, approve milestones as the client, or claim as the freelancer.</p>
+      <div class="row">
+        <button id="connectBtn" class="ghost">Connect Freighter</button>
+        <div class="mono" id="walletAddr">not connected</div>
+      </div>
+      <label for="freelancer">Freelancer address (G…)</label>
+      <input id="freelancer" placeholder="G...">
+      <label for="amounts">Milestone amounts in XLM, comma-separated</label>
+      <input id="amounts" value="2, 3">
+      <div class="row">
+        <div><label for="streamSecs">Stream per milestone (seconds)</label><input id="streamSecs" type="number" value="300" min="0"></div>
+        <div><label for="deadlineDays">Refund deadline (days)</label><input id="deadlineDays" type="number" value="14" min="1"></div>
+      </div>
+      <p style="margin-top:16px"><button id="createBtn" disabled>Create escrow</button></p>
+      <div id="status"></div>
+    </section>
+  </div>
+
+  <footer>
+    Contract (testnet): <span class="mono" id="contractId"></span><br>
+    <a id="explorerLink" href="#" target="_blank" rel="noopener">View contract on Stellar Expert (testnet)</a> ·
+    <a href="https://github.com/Devinricho22/orbit-escrow" target="_blank" rel="noopener">Source code &amp; run instructions</a><br>
+    Testnet only — no real funds. Built during Stellar Hacks: Full Orbit (14–29 Dec 2026).
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
